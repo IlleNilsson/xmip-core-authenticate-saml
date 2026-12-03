@@ -60,7 +60,7 @@ use identify::Presented;
 use identify::UserPrincipalName;
 use identify::evidence::{self, SAML_ASSERTION};
 use identify::saml;
-use rsa::RsaPublicKey;
+use rsa::PublicKey;
 use rsa::pkcs8::DecodePublicKey;
 use tls::certificate::Certificate;
 use xcore::{Mechanism, mechanism};
@@ -68,7 +68,7 @@ use xcore::{Mechanism, mechanism};
 /// The identity provider's RSA signing key, however it was configured.
 #[derive(Clone, Debug)]
 pub struct IdpCertificate {
-    key: RsaPublicKey,
+    key: PublicKey,
 }
 
 impl IdpCertificate {
@@ -83,7 +83,7 @@ impl IdpCertificate {
         let parsed = Certificate::read(&der).map_err(|_| {
             AuthenticateError::new("the IdP certificate is not an X.509 certificate")
         })?;
-        let key = RsaPublicKey::from_public_key_der(&parsed.public_key_info).map_err(|_| {
+        let key = PublicKey::from_public_key_der(&parsed.public_key_info).map_err(|_| {
             AuthenticateError::new(
                 "the IdP certificate's key is not RSA, which is all this gate reads",
             )
@@ -94,7 +94,7 @@ impl IdpCertificate {
     /// A bare RSA public key, where the node holds one rather than a whole
     /// certificate.
     #[must_use]
-    pub fn from_public_key(key: RsaPublicKey) -> Self {
+    pub fn from_public_key(key: PublicKey) -> Self {
         Self { key }
     }
 }
@@ -349,15 +349,15 @@ fn instant(text: &str) -> Result<i64, AuthenticateError> {
 mod tests {
     use super::*;
     use crate::signature::tests::signed_assertion;
-    use rsa::RsaPrivateKey;
+    use rsa::PrivateKey;
     use std::fmt::Write as _;
 
     const NOW: i64 = 1_800_000_000; // 2027-01-15T08:00:00Z.
     const ISSUER: &str = "https://idp.example";
     const AUDIENCE: &str = "https://xmip.example/acs";
 
-    fn key() -> RsaPrivateKey {
-        RsaPrivateKey::new(&mut rand::rngs::OsRng, 2048).expect("a key")
+    fn key() -> PrivateKey {
+        PrivateKey::new(&mut rand::rngs::SysRng, 2048).expect("a key")
     }
 
     fn body(subject: &str, not_before: &str, not_after: &str) -> String {
@@ -380,8 +380,8 @@ mod tests {
         )
     }
 
-    fn verifier(private: &RsaPrivateKey) -> Verifier {
-        let certificate = IdpCertificate::from_public_key(RsaPublicKey::from(private));
+    fn verifier(private: &PrivateKey) -> Verifier {
+        let certificate = IdpCertificate::from_public_key(PublicKey::from(private));
         Verifier::new(certificate, Expected::new(ISSUER, AUDIENCE).expect("both"))
             .with_clock(|| NOW)
     }
@@ -479,7 +479,7 @@ mod tests {
 
     /// An assertion for `subject` within its window, its `upn` attribute
     /// naming `upn` where one is given.
-    fn naming(private: &RsaPrivateKey, subject: &str, upn: Option<&str>) -> Presented {
+    fn naming(private: &PrivateKey, subject: &str, upn: Option<&str>) -> Presented {
         // An ID of its own: each assertion spends once.
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
         let mut body = body(subject, "2027-01-15T07:00:00Z", "2027-01-15T09:00:00Z");

@@ -25,7 +25,7 @@
 
 use crate::xml::Element;
 use authenticate::AuthenticateError;
-use rsa::RsaPublicKey;
+use rsa::PublicKey;
 use rsa::pkcs1v15::{Signature, VerifyingKey};
 use rsa::sha2::{Digest, Sha256};
 use rsa::signature::Verifier as _;
@@ -66,7 +66,7 @@ type Scope = Vec<(String, String)>;
 /// assertion, or its value does not verify with the key.
 pub fn verify<'a>(
     document: &'a Element,
-    key: &RsaPublicKey,
+    key: &PublicKey,
 ) -> Result<&'a Element, AuthenticateError> {
     let (assertion, inherited) = assertion_of(document)?;
     let id = assertion
@@ -310,7 +310,7 @@ fn scope_of(inherited: &[(String, String)], element: &Element) -> Scope {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use rsa::RsaPrivateKey;
+    use rsa::PrivateKey;
     use rsa::pkcs1v15::SigningKey;
     use rsa::signature::{SignatureEncoding, Signer};
 
@@ -318,13 +318,13 @@ pub(crate) mod tests {
 
     /// An assertion signed the way this gate verifies, from `body` (the
     /// children after the Signature), for `id`.
-    pub(crate) fn signed_assertion(key: &RsaPrivateKey, id: &str, body: &str) -> String {
+    pub(crate) fn signed_assertion(key: &PrivateKey, id: &str, body: &str) -> String {
         signed_with(key, id, body, "")
     }
 
     /// The same, `extra` written into the Signature after its value: where
     /// an attacker writes, since the Signature is not signed.
-    pub(crate) fn signed_with(key: &RsaPrivateKey, id: &str, body: &str, extra: &str) -> String {
+    pub(crate) fn signed_with(key: &PrivateKey, id: &str, body: &str, extra: &str) -> String {
         let assertion = |signature: &str| {
             format!(
                 concat!(
@@ -397,8 +397,8 @@ pub(crate) mod tests {
         )
     }
 
-    fn key() -> RsaPrivateKey {
-        RsaPrivateKey::new(&mut rand::rngs::OsRng, 2048).expect("a key")
+    fn key() -> PrivateKey {
+        PrivateKey::new(&mut rand::rngs::SysRng, 2048).expect("a key")
     }
 
     /// One DER element.
@@ -420,9 +420,9 @@ pub(crate) mod tests {
 
     /// A minimal self-signed X.509 certificate carrying the key, in PEM — its
     /// own signature is not checked by this gate, so it need not be valid.
-    pub(crate) fn self_signed_certificate(private: &RsaPrivateKey) -> String {
+    pub(crate) fn self_signed_certificate(private: &PrivateKey) -> String {
         use rsa::pkcs8::EncodePublicKey;
-        let spki = RsaPublicKey::from(private)
+        let spki = PublicKey::from(private)
             .to_public_key_der()
             .expect("an SPKI")
             .as_bytes()
@@ -468,7 +468,7 @@ pub(crate) mod tests {
     #[test]
     fn a_correctly_signed_assertion_verifies_and_is_the_one_answered() {
         let private = key();
-        let public = RsaPublicKey::from(&private);
+        let public = PublicKey::from(&private);
         let xml = signed_assertion(&private, "_a1", "<saml:Issuer>idp</saml:Issuer>");
         let document = Element::parse(&xml).expect("xml");
 
@@ -483,7 +483,7 @@ pub(crate) mod tests {
         // and a Subject written into the Signature, which the digest leaves
         // out, would be read by a search before the real one.
         let private = key();
-        let public = RsaPublicKey::from(&private);
+        let public = PublicKey::from(&private);
         let planted = "<saml:Subject><saml:NameID>admin</saml:NameID></saml:Subject>";
         for extra in [
             format!("<ds:Object>{planted}</ds:Object>"),
@@ -507,7 +507,7 @@ pub(crate) mod tests {
     #[test]
     fn a_bare_key_info_is_taken() {
         let private = key();
-        let public = RsaPublicKey::from(&private);
+        let public = PublicKey::from(&private);
         let key_info = "<ds:KeyInfo><ds:X509Data><ds:X509Certificate>MIIB</ds:X509Certificate>\
              </ds:X509Data></ds:KeyInfo>";
         let xml = signed_with(&private, "_a1", "<saml:Issuer>idp</saml:Issuer>", key_info);
@@ -519,7 +519,7 @@ pub(crate) mod tests {
     #[test]
     fn a_response_with_a_second_assertion_beside_the_signed_one_is_refused() {
         let private = key();
-        let public = RsaPublicKey::from(&private);
+        let public = PublicKey::from(&private);
         let signed = signed_assertion(&private, "_a1", "<saml:Issuer>idp</saml:Issuer>");
         let forged = format!(r#"<saml:Assertion xmlns:saml="{SAML_NS}" ID="_evil"/>"#);
         let xml =
@@ -537,7 +537,7 @@ pub(crate) mod tests {
     #[test]
     fn a_tampered_assertion_fails_its_digest() {
         let private = key();
-        let public = RsaPublicKey::from(&private);
+        let public = PublicKey::from(&private);
         let xml = signed_assertion(&private, "_a1", "<saml:Issuer>idp</saml:Issuer>")
             .replace("idp", "evil");
         let document = Element::parse(&xml).expect("xml");
@@ -549,7 +549,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_signature_by_another_key_does_not_verify() {
-        let public = RsaPublicKey::from(&key());
+        let public = PublicKey::from(&key());
         let xml = signed_assertion(&key(), "_a1", "<saml:Issuer>idp</saml:Issuer>");
         let document = Element::parse(&xml).expect("xml");
 
@@ -561,7 +561,7 @@ pub(crate) mod tests {
     #[test]
     fn a_reference_to_another_element_is_refused() {
         let private = key();
-        let public = RsaPublicKey::from(&private);
+        let public = PublicKey::from(&private);
         let xml = signed_assertion(&private, "_a1", "<saml:Issuer>idp</saml:Issuer>")
             .replace("#_a1", "#_other");
         let document = Element::parse(&xml).expect("xml");

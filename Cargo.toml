@@ -23,18 +23,18 @@ identify = { workspace = true }
 codec = { workspace = true }
 context = { workspace = true }
 xcore = { workspace = true }
-# The assertion arrives as base 64 (codec); the signature is RSA-SHA256 and
-# the digest SHA-256.
-rsa = { version = "0.9", features = ["sha2"] }
+# The assertion arrives as base 64 (codec); the signature is RSA-SHA256,
+# rsa's PKCS #1 v1.5 (its `pkcs1v15` feature), and the digest SHA-256.
+rsa = { version = "0.10", features = ["pkcs1v15"] }
 # The estate's one certificate reader (`tls::certificate`), which reads the
 # IdP certificate's public key and nothing else (no chain is verified here);
 # its PEM is codec's.
 tls = { workspace = true }
 
 [dev-dependencies]
-# The tests mint an IdP key. rand 0.8, not the newest: rsa 0.9, the newest
-# release, draws from rand_core 0.6, the generation rand 0.8 is on.
-rand = "0.8"
+# The tests mint an IdP key: rsa draws from rand_core 0.10, the generation
+# rand 0.10 is on.
+rand = "0.10"
 
 [lints]
 workspace = true
