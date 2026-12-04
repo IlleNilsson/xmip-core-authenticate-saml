@@ -52,6 +52,7 @@ pub use xml::Element;
 
 use authenticate::claims::{self, Expected};
 use authenticate::clock::Clock;
+use authenticate::mechanism;
 use authenticate::replay::Replay;
 use authenticate::{AuthenticateError, Authenticator};
 use codec::civil::CivilTime;
@@ -63,7 +64,7 @@ use identify::saml;
 use rsa::PublicKey;
 use rsa::pkcs8::DecodePublicKey;
 use tls::certificate::Certificate;
-use xcore::{Mechanism, mechanism};
+use xcore::Mechanism;
 
 /// The identity provider's RSA signing key, however it was configured.
 #[derive(Clone, Debug)]
