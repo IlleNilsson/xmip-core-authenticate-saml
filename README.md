@@ -1,7 +1,7 @@
 # xmip-core-authenticate-saml
 
 Authenticate by saml: verifies an assertion's signature and conditions against the `IdP` certificate. A technology of
-[xmip-core-authenticate](https://github.com/IlleNilsson/xmip-core-authenticate).
+[xmip-core-authenticate](https://github.com/xmip-io/xmip-core-authenticate).
 
 It verifies an enveloped XML signature inside the assertion — RSA-SHA256 over
 the exclusively canonicalized `SignedInfo`, SHA-256 over the assertion without
@@ -30,4 +30,4 @@ not checked.
 ## Verification
 
 The included workflow is manual-only and calls the versioned shared workflow at
-`IlleNilsson/.github@v1`.
+`xmip-io/.github@v1`.

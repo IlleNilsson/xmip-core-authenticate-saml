@@ -3,7 +3,7 @@ name = "xmip-core-authenticate-saml"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/IlleNilsson/xmip-core-authenticate-saml"
+repository = "https://github.com/xmip-io/xmip-core-authenticate-saml"
 description = "Authenticate by saml: verifies an assertion's signature and conditions against the IdP metadata."
 publish.workspace = true
 
